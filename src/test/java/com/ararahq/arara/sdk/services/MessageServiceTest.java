@@ -312,4 +312,19 @@ class MessageServiceTest extends FakeApi {
         assertFalse(second.get("location").has("address"));
         assertEquals("ara_msg_1", json(take("POST", "/v1/messages")).get("reaction").get("messageId").asText());
     }
+
+    @Test
+    @DisplayName("should expose channel, provider error and timestamps")
+    void shouldParseWholeMessage() {
+        respond(200, "{\"id\":\"ara_msg_1\",\"status\":\"WAITING_LIMIT\",\"channel\":\"WHATSAPP\","
+                + "\"providerErrorCode\":\"131047\",\"times\":{\"createdAt\":\"2026-01-01T00:00:00.123456Z\","
+                + "\"readAt\":null}}");
+
+        MessageResponse message = arara.getMessages().getById("ara_msg_1");
+
+        assertEquals("WHATSAPP", message.getChannel());
+        assertEquals("131047", message.getProviderErrorCode());
+        assertEquals(java.time.Instant.parse("2026-01-01T00:00:00.123456Z"), message.getTimes().getCreatedAt());
+        assertNull(message.getTimes().getReadAt());
+    }
 }
