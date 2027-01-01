@@ -2,6 +2,9 @@
 
 ## 2.1.0 (2026-12-31)
 
+### Permissões
+- Só uma pessoa logada altera recarga automática e plano: a API recusa essas escritas a chaves de API (`403 DASHBOARD_ONLY`). Altere pelo painel. Os métodos continuam no SDK e as consultas não mudaram.
+
 ### Novo
 - SMS e e-mail em `getMessages().send` (`channel`, `subject`, `html`, `replyToEmail`).
 - `interactive`, `location`, `reaction`, `charge` e `replyTo` no envio; `sender` e `mediaUrl` no lote.

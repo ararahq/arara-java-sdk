@@ -39,12 +39,14 @@ Cada versão também sai no GitHub Packages (`https://maven.pkg.github.com/arara
 
 ## Permissões da chave
 
-A API confere a permissão da chave em cada chamada. Chave `ADMIN` libera tudo.
+A API confere a permissão da chave em cada chamada. Chave `ADMIN` libera tudo o que uma chave pode fazer.
 
 - `READ`: consultas de mensagens, templates, campanhas, números, contatos, conversas e extrato (`getWallet().transactions`).
 - `MESSAGES_SEND`: envio de mensagens e upload de mídia.
 - `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`: escrita de templates, campanhas e contatos.
-- `ADMIN`: `getAuth().me()`, escrita em conversas e números, `smartLinks`, `optOuts`, recarga automática e `organizations`.
+- `ADMIN`: `getAuth().me()`, escrita em conversas e números, `smartLinks`, `optOuts`, consulta da recarga automática e `organizations`.
+
+Só uma pessoa logada altera recarga automática e plano: a API recusa essas escritas a chaves de API (`403 DASHBOARD_ONLY`). Altere pelo painel.
 
 Alguns recursos também dependem do plano da conta e do papel de quem criou a chave. Sem permissão a API responde 403 (`AraraAuthException`).
 
@@ -113,9 +115,9 @@ O retry automático (padrão 3, `maxRetries`) cobre falha de rede, 5xx e 429, e 
 | `getAuth()` | `me` (ADMIN) | `/auth/me` |
 | `getContacts()` | `list`, `importBatch`, `stats`, `reactivationCandidates`, `listTags`, `get`, `update`, `messages` | `/v1/contacts` |
 | `getConversations()` | `list`, `leadStats`, `messages`, `reply`, `updateStatus`, `windowStatus` (escrita: ADMIN) | `/v1/conversations` |
-| `getWallet()` | `transactions`, `getAutoRecharge`, `updateAutoRecharge` (recarga: ADMIN) | `/v1/wallet` |
+| `getWallet()` | `transactions`, `getAutoRecharge`, `updateAutoRecharge` (consultar recarga: ADMIN; alterar: só pessoa logada) | `/v1/wallet` |
 | `getOptOuts()` | `list`, `add`, `get`, `remove` (ADMIN) | `/v1/opt-outs` |
-| `getOrganizations()` | `me`, `updateBusinessProfile`, `getPlan`, `changePlan` (ADMIN) | `/v1/organizations/me` |
+| `getOrganizations()` | `me`, `updateBusinessProfile`, `getPlan` (ADMIN), `changePlan` (só pessoa logada) | `/v1/organizations/me` |
 
 ### Templates são por id
 

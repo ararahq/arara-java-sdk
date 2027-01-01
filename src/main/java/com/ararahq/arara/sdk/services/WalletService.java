@@ -33,6 +33,9 @@ public class WalletService {
 
     /**
      * Updates auto-recharge settings. PATCH /v1/wallet/auto-recharge
+     *
+     * <p>Só uma pessoa logada altera: a API recusa a chaves de API (403 DASHBOARD_ONLY).
+     * Altere pelo painel.
      */
     public AutoRechargeSettings updateAutoRecharge(UpdateAutoRechargeRequest request) {
         ValidationUtils.checkNotNull(request, "request");
