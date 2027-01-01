@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.0 (2026-12-31)
+
+### Novo
+- SMS e e-mail em `getMessages().send` (`channel`, `subject`, `html`, `replyToEmail`).
+- `interactive`, `location`, `reaction`, `charge` e `replyTo` no envio; `sender` e `mediaUrl` no lote.
+- `getMessages().sendWithKeyTemplate` e `getMedia().upload`.
+- `mediaUrl` na resposta de conversa.
+- `MessageResponse.channel`, `providerErrorCode` e `times`; disponibilidade e números do template; botões `FLOW` e `CHARGE`; `CampaignListItem.senderNumber`; campos novos de número.
+- `mediaUrl` deixou de ser marcado como obsoleto.
+
+### Corrigido
+- `getTemplates().analytics(period)` sempre falhava ao ler a resposta, que é uma lista. O retorno passa a ser `List<Map<String, Object>>`.
+- Erros no formato `{"error": "texto"}` trazem a mensagem da API em vez de `API Error 400`.
+- A recusa de frequência de marketing não é mais repetida pelo retry.
+- Ids de número são codificados no path.
+
 ## 2.0.0 (2026-09-24)
 
 Alinha o SDK com a API real por chave de API. Tem mudanças incompatíveis.
