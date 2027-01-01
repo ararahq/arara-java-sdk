@@ -157,4 +157,11 @@ class CampaignServiceTest extends FakeApi {
 
         take("POST", "/v1/campaigns/" + ID + "/cancel");
     }
+
+    @Test
+    void shouldExposeTheSenderNumberOfEachCampaign() {
+        respond(200, "{\"content\":[{\"name\":\"c\",\"senderNumber\":\"5511900000000\"}],\"totalPages\":1,\"totalElements\":1}");
+
+        assertEquals("5511900000000", arara.getCampaigns().list(0, 20, null).getContent().get(0).getSenderNumber());
+    }
 }

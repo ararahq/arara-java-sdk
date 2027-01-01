@@ -6,7 +6,7 @@ import lombok.extern.jackson.Jacksonized;
 import java.util.UUID;
 
 /**
- * Payload for replying with free text inside an open conversation window.
+ * Payload for replying inside an open conversation window: body, mediaUrl or both.
  */
 @Value
 @Builder
@@ -14,4 +14,5 @@ import java.util.UUID;
 public class ConversationReplyRequest {
     UUID conversationId;
     String body;
+    String mediaUrl;
 }

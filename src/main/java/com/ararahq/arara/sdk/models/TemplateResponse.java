@@ -1,5 +1,6 @@
 package com.ararahq.arara.sdk.models;
 
+import java.util.List;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.Builder;
 import lombok.Value;
@@ -27,6 +28,12 @@ public class TemplateResponse {
     String providerStatus;
     String rejectionReason;
 
+    /** False when no number of the account can send it; see unavailableReason. */
+    boolean availableForSending;
+    String unavailableReason;
+    UUID wabaId;
+    /** Numbers this template can be sent from. */
+    List<Number> numbers;
     String bodyPreview;
     JsonNode structureJson;
 
@@ -35,4 +42,15 @@ public class TemplateResponse {
 
     Instant createdAt;
     Instant updatedAt;
+
+    /** A number the template can be sent from. */
+    @Value
+    @Builder
+    @Jacksonized
+    public static class Number {
+        UUID id;
+        String phoneNumber;
+        String label;
+        boolean isDefault;
+    }
 }

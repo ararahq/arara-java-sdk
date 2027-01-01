@@ -92,10 +92,10 @@ class TemplateServiceTest extends FakeApi {
     @Test
     @DisplayName("should GET analytics globally and per template")
     void shouldGetAnalytics() throws Exception {
-        respond(200, "{\"sent\":10}");
+        respond(200, "[{\"sent\":10}]");
         respond(200, "{\"sent\":3}");
 
-        assertEquals(10, arara.getTemplates().analytics("7d").get("sent"));
+        assertEquals(10, arara.getTemplates().analytics("7d").get(0).get("sent"));
         assertEquals(3, arara.getTemplates().analytics(ID, null).get("sent"));
 
         take("GET", "/v1/templates/analytics?period=7d");
@@ -110,5 +110,38 @@ class TemplateServiceTest extends FakeApi {
         AraraApiException error = assertThrows(AraraApiException.class, () -> arara.getTemplates().getById(ID));
 
         assertEquals("INVALID_PATH_PARAM", error.getCode());
+    }
+
+    @Test
+    void shouldReadTheAnalyticsOfAllTemplatesAsAList() throws Exception {
+        respond(200, "[{\"templateName\":\"hello\",\"sent\":3}]");
+
+        java.util.List<java.util.Map<String, Object>> rows = arara.getTemplates().analytics("7d");
+
+        take("GET", "/v1/templates/analytics?period=7d");
+        assertEquals("hello", rows.get(0).get("templateName"));
+    }
+
+    @Test
+    void shouldExposeAvailabilityAndSendNewButtonFields() throws Exception {
+        respond(201, "{\"availableForSending\":false,\"unavailableReason\":\"r\","
+                + "\"numbers\":[{\"phoneNumber\":\"5511900000000\",\"isDefault\":true}]}");
+
+        var template = arara.getTemplates().create(com.ararahq.arara.sdk.models.CreateTemplateRequest.builder()
+                .name("form")
+                .numberId(ID)
+                .buttons(java.util.List.of(com.ararahq.arara.sdk.models.CreateTemplateRequest.TemplateButton.builder()
+                        .type(com.ararahq.arara.sdk.models.CreateTemplateRequest.ButtonType.FLOW)
+                        .text("Abrir")
+                        .flowId("f1")
+                        .build()))
+                .build());
+
+        var body = json(take("POST", "/v1/templates"));
+        assertEquals(ID.toString(), body.get("numberId").asText());
+        assertEquals("f1", body.get("buttons").get(0).get("flowId").asText());
+        assertEquals(false, template.isAvailableForSending());
+        assertEquals("r", template.getUnavailableReason());
+        assertEquals(true, template.getNumbers().get(0).isDefault());
     }
 }

@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.1.0 (2026-12-31)
+
+### Permissões
+- Só uma pessoa logada altera recarga automática e plano: a API recusa essas escritas a chaves de API (`403 DASHBOARD_ONLY`). Altere pelo painel. Os métodos continuam no SDK e as consultas não mudaram.
+
+### Novo
+- SMS e e-mail em `getMessages().send` (`channel`, `subject`, `html`, `replyToEmail`).
+- `interactive`, `location`, `reaction`, `charge` e `replyTo` no envio; `sender` e `mediaUrl` no lote.
+- `getMessages().sendWithKeyTemplate` e `getMedia().upload`.
+- `mediaUrl` na resposta de conversa.
+- `WebhookSignature.verify` para conferir a assinatura das entregas de webhook.
+- `MessageResponse.channel`, `providerErrorCode` e `times`; disponibilidade e números do template; botões `FLOW` e `CHARGE`; `CampaignListItem.senderNumber`; campos novos de número.
+- `mediaUrl` deixou de ser marcado como obsoleto.
+
+### Corrigido
+- `getTemplates().analytics(period)` sempre falhava ao ler a resposta, que é uma lista. O retorno passa a ser `List<Map<String, Object>>`.
+- Erros no formato `{"error": "texto"}` trazem a mensagem da API em vez de `API Error 400`.
+- A recusa de frequência de marketing não é mais repetida pelo retry.
+- Ids de número são codificados no path.
+
 ## 2.0.0 (2026-09-24)
 
 Alinha o SDK com a API real por chave de API. Tem mudanças incompatíveis.

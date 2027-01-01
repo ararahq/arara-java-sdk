@@ -13,6 +13,7 @@ import lombok.extern.jackson.Jacksonized;
 public class NumbersSlot {
     int used;
     int max;
+    int included;
     String planLabel;
     boolean atCap;
     boolean noEntitlement;

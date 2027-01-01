@@ -241,4 +241,127 @@ class MessageServiceTest extends FakeApi {
         assertTrue(error.getMessage().contains("messages[1]"));
         assertEquals(0, server.getRequestCount());
     }
+
+    @Test
+    @DisplayName("should not retry a marketing frequency refusal")
+    void shouldNotRetryMarketingFrequency() {
+        Arara retrying = client(2);
+        respond(429, "{\"error\":{\"code\":\"MARKETING_FREQUENCY_EXCEEDED\",\"message\":\"x\",\"details\":{}}}");
+        respond(202, ACCEPTED);
+
+        AraraApiException error = assertThrows(AraraApiException.class,
+                () -> retrying.getMessages().send(template("5511999998888")));
+
+        assertEquals("MARKETING_FREQUENCY_EXCEEDED", error.getCode());
+        assertEquals(1, server.getRequestCount());
+    }
+
+    @Test
+    @DisplayName("should send an html e-mail to an e-mail address")
+    void shouldSendEmail() throws Exception {
+        respond(202, "{\"id\":\"ara_msg_1\",\"status\":\"PENDING\",\"channel\":\"EMAIL\"}");
+
+        arara.getMessages().send(SendMessageRequest.builder()
+                .receiver("ana@example.com")
+                .channel("email")
+                .subject("Oi")
+                .html("<p>oi</p>")
+                .replyToEmail("no-reply@example.com")
+                .build());
+
+        JsonNode body = json(take("POST", "/v1/messages"));
+        assertEquals("email", body.get("channel").asText());
+        assertEquals("Oi", body.get("subject").asText());
+        assertEquals("<p>oi</p>", body.get("html").asText());
+        assertEquals("no-reply@example.com", body.get("replyToEmail").asText());
+    }
+
+    @Test
+    @DisplayName("should keep requiring a phone number on WhatsApp and SMS")
+    void shouldKeepPhoneRuleOutsideEmail() {
+        SendMessageRequest sms = SendMessageRequest.builder()
+                .receiver("ana@example.com").channel("sms").body("oi").build();
+
+        assertThrows(AraraException.class, () -> arara.getMessages().send(sms));
+        assertEquals(0, server.getRequestCount());
+    }
+
+    @Test
+    @DisplayName("should send interactive, location, reaction, reply and media fields")
+    void shouldSendSessionContent() throws Exception {
+        respond(202, ACCEPTED);
+        respond(202, ACCEPTED);
+        respond(202, ACCEPTED);
+
+        arara.getMessages().send(SendMessageRequest.builder().receiver("5511999998888")
+                .interactive(java.util.Map.of("type", "button", "body", "?"))
+                .replyTo("ara_msg_1")
+                .build());
+        arara.getMessages().send(SendMessageRequest.builder().receiver("5511999998888")
+                .location(SendMessageRequest.Location.builder().latitude(-23.5).longitude(-46.6).name("Loja").build())
+                .build());
+        arara.getMessages().send(SendMessageRequest.builder().receiver("5511999998888")
+                .reaction(SendMessageRequest.Reaction.builder().emoji("ok").messageId("ara_msg_1").build())
+                .build());
+
+        JsonNode first = json(take("POST", "/v1/messages"));
+        assertEquals("button", first.get("interactive").get("type").asText());
+        assertEquals("ara_msg_1", first.get("replyTo").asText());
+        JsonNode second = json(take("POST", "/v1/messages"));
+        assertEquals(-23.5, second.get("location").get("latitude").asDouble());
+        assertFalse(second.get("location").has("address"));
+        assertEquals("ara_msg_1", json(take("POST", "/v1/messages")).get("reaction").get("messageId").asText());
+    }
+
+    @Test
+    @DisplayName("should expose channel, provider error and timestamps")
+    void shouldParseWholeMessage() {
+        respond(200, "{\"id\":\"ara_msg_1\",\"status\":\"WAITING_LIMIT\",\"channel\":\"WHATSAPP\","
+                + "\"providerErrorCode\":\"131047\",\"times\":{\"createdAt\":\"2026-01-01T00:00:00.123456Z\","
+                + "\"readAt\":null}}");
+
+        MessageResponse message = arara.getMessages().getById("ara_msg_1");
+
+        assertEquals("WHATSAPP", message.getChannel());
+        assertEquals("131047", message.getProviderErrorCode());
+        assertEquals(java.time.Instant.parse("2026-01-01T00:00:00.123456Z"), message.getTimes().getCreatedAt());
+        assertNull(message.getTimes().getReadAt());
+    }
+
+    @Test
+    @DisplayName("should send the batch sender and the media of each item")
+    void shouldSendBatchSenderAndMedia() throws Exception {
+        respond(202, "{\"batchId\":\"b1\"}");
+
+        arara.getMessages().sendBatch(BatchMessageRequest.builder()
+                .templateName("hello")
+                .sender("5511900000000")
+                .messages(List.of(BatchMessageRequest.BatchMessageItem.builder()
+                        .receiver("5511999998888")
+                        .mediaUrl("https://example.com/a.pdf")
+                        .build()))
+                .build());
+
+        JsonNode body = json(take("POST", "/v1/messages/batch"));
+        assertEquals("5511900000000", body.get("sender").asText());
+        assertEquals("https://example.com/a.pdf", body.get("messages").get(0).get("mediaUrl").asText());
+    }
+
+    @Test
+    @DisplayName("should send through the key template and retry with one Idempotency-Key")
+    void shouldSendWithKeyTemplate() throws Exception {
+        Arara retrying = client(2);
+        respond(503, "{\"error\":{\"code\":\"SEND_TEMPORARILY_UNAVAILABLE\",\"message\":\"x\",\"details\":{}}}");
+        respond(202, "{\"status\":\"PENDING\"}");
+
+        MessageResponse message = retrying.getMessages().sendWithKeyTemplate(
+                com.ararahq.arara.sdk.models.KeyTemplateRequest.builder()
+                        .phone("+5511999998888").variables(List.of("Ana")).build());
+
+        RecordedRequest first = take("POST", "/v1/messages/webhook");
+        assertEquals(first.getHeader("Idempotency-Key"),
+                take("POST", "/v1/messages/webhook").getHeader("Idempotency-Key"));
+        assertEquals("Ana", json(first).get("variables").get(0).asText());
+        assertEquals("PENDING", message.getStatus());
+    }
 }

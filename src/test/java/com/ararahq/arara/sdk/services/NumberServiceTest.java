@@ -39,4 +39,28 @@ class NumberServiceTest extends FakeApi {
         take("POST", BASE + "/n1/sync");
         take("GET", BASE + "/n1/warming");
     }
+
+    @Test
+    void shouldEncodeTheNumberId() throws Exception {
+        respond(200, "{}");
+
+        arara.getNumbers().warming("a/b?c");
+
+        take("GET", "/v1/organizations/me/numbers/a%2Fb%3Fc/warming");
+    }
+
+    @Test
+    void shouldExposeTheRemainingNumberFields() {
+        respond(200, "{\"numbers\":[{\"wabaId\":\"w1\",\"deliveredLast30d\":3,\"provisionedByArara\":true,"
+                + "\"isCoexistence\":null,\"paidThroughAt\":\"2026-01-01T00:00:00Z\"}],\"slot\":{\"included\":1}}");
+
+        var response = arara.getNumbers().list();
+
+        var number = response.getNumbers().get(0);
+        assertEquals("w1", number.getWabaId());
+        assertEquals(3L, number.getDeliveredLast30d());
+        assertEquals(true, number.isProvisionedByArara());
+        assertEquals(java.time.Instant.parse("2026-01-01T00:00:00Z"), number.getPaidThroughAt());
+        assertEquals(1, response.getSlot().getIncluded());
+    }
 }

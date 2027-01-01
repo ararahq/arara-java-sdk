@@ -44,6 +44,9 @@ public class OrganizationService {
 
     /**
      * Downgrades the organization to a plan. PATCH /v1/organizations/me/plan
+     *
+     * <p>Só uma pessoa logada muda o plano: a API recusa a chaves de API (403 DASHBOARD_ONLY).
+     * Mude pelo painel.
      */
     public Map<String, Object> changePlan(String plan) {
         return httpClient.patch(

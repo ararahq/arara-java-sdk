@@ -27,4 +27,5 @@ public class CampaignListItem {
     BigDecimal totalCost;
     Instant scheduledAt;
     Instant createdAt;
+    String senderNumber;
 }

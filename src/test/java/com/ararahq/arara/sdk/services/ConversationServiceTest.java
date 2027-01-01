@@ -1,5 +1,8 @@
 package com.ararahq.arara.sdk.services;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import com.ararahq.arara.sdk.exceptions.AraraApiException;
 import com.ararahq.arara.sdk.models.ConversationReplyRequest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -48,5 +51,38 @@ class ConversationServiceTest extends FakeApi {
         assertEquals("CLOSED", json(take("PATCH", "/v1/conversations/" + CONV + "/status")).get("status").asText());
         assertEquals("5511999998888",
                 json(take("POST", "/v1/conversations/window-status")).get("phones").get(0).asText());
+    }
+
+    @Test
+    void shouldKeepThePlainErrorTextAsMessage() {
+        respond(400, "{\"error\":\"A janela de 24h esta fechada\"}");
+
+        AraraApiException error = assertThrows(AraraApiException.class, () -> arara.getConversations().leadStats());
+
+        assertEquals("A janela de 24h esta fechada", error.getMessage());
+        assertNull(error.getCode());
+    }
+
+    @Test
+    void shouldReadALowercaseStringCode() {
+        respond(400, "{\"error\":\"configure_webhook_first\",\"message\":\"Configure o webhook\"}");
+
+        AraraApiException error = assertThrows(AraraApiException.class, () -> arara.getConversations().leadStats());
+
+        assertEquals("configure_webhook_first", error.getCode());
+        assertEquals("Configure o webhook", error.getMessage());
+    }
+
+    @Test
+    void shouldReplyWithMedia() throws Exception {
+        respond(200, "{}");
+
+        arara.getConversations().reply(com.ararahq.arara.sdk.models.ConversationReplyRequest.builder()
+                .conversationId(java.util.UUID.randomUUID())
+                .mediaUrl("https://example.com/a.pdf")
+                .build());
+
+        assertEquals("https://example.com/a.pdf",
+                json(take("POST", "/v1/conversations/reply")).get("mediaUrl").asText());
     }
 }

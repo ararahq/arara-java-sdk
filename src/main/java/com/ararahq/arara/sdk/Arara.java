@@ -1,5 +1,6 @@
 package com.ararahq.arara.sdk;
 
+import com.ararahq.arara.sdk.services.MediaService;
 import com.ararahq.arara.sdk.config.AraraConfig;
 import com.ararahq.arara.sdk.exceptions.AraraException;
 import com.ararahq.arara.sdk.http.AraraHttpClient;
@@ -26,6 +27,7 @@ import java.time.Duration;
 public class Arara {
     private final MessageService messages;
     private final AuthService auth;
+    private final MediaService media;
     private final CampaignService campaigns;
     private final TemplateService templates;
     private final ContactService contacts;
@@ -44,6 +46,7 @@ public class Arara {
         AraraHttpClient httpClient = new AraraHttpClient(config);
         this.messages = new MessageService(httpClient);
         this.auth = new AuthService(httpClient);
+        this.media = new MediaService(httpClient);
         this.campaigns = new CampaignService(httpClient);
         this.templates = new TemplateService(httpClient);
         this.contacts = new ContactService(httpClient);

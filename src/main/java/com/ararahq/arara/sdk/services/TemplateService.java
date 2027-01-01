@@ -1,5 +1,6 @@
 package com.ararahq.arara.sdk.services;
 
+import java.util.List;
 import com.ararahq.arara.sdk.http.AraraHttpClient;
 import com.ararahq.arara.sdk.models.CreateTemplateRequest;
 import com.ararahq.arara.sdk.models.PaginatedResponse;
@@ -23,6 +24,10 @@ public class TemplateService {
             };
     private static final TypeReference<Map<String, Object>> MAP_TYPE =
             new TypeReference<Map<String, Object>>() {
+            };
+
+    private static final TypeReference<List<Map<String, Object>>> ROWS_TYPE =
+            new TypeReference<List<Map<String, Object>>>() {
             };
 
     private final AraraHttpClient httpClient;
@@ -92,9 +97,10 @@ public class TemplateService {
      * Aggregated analytics of all templates. GET /v1/templates/analytics
      *
      * @param period Optional window (e.g. 7d, 30d); API default is 30d.
+     * @return One row per template.
      */
-    public Map<String, Object> analytics(String period) {
-        return httpClient.get(QueryString.create().add("period", period).appendTo(BASE + "/analytics"), MAP_TYPE);
+    public List<Map<String, Object>> analytics(String period) {
+        return httpClient.get(QueryString.create().add("period", period).appendTo(BASE + "/analytics"), ROWS_TYPE);
     }
 
     /**
