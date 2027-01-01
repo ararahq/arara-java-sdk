@@ -327,4 +327,23 @@ class MessageServiceTest extends FakeApi {
         assertEquals(java.time.Instant.parse("2026-01-01T00:00:00.123456Z"), message.getTimes().getCreatedAt());
         assertNull(message.getTimes().getReadAt());
     }
+
+    @Test
+    @DisplayName("should send the batch sender and the media of each item")
+    void shouldSendBatchSenderAndMedia() throws Exception {
+        respond(202, "{\"batchId\":\"b1\"}");
+
+        arara.getMessages().sendBatch(BatchMessageRequest.builder()
+                .templateName("hello")
+                .sender("5511900000000")
+                .messages(List.of(BatchMessageRequest.BatchMessageItem.builder()
+                        .receiver("5511999998888")
+                        .mediaUrl("https://example.com/a.pdf")
+                        .build()))
+                .build());
+
+        JsonNode body = json(take("POST", "/v1/messages/batch"));
+        assertEquals("5511900000000", body.get("sender").asText());
+        assertEquals("https://example.com/a.pdf", body.get("messages").get(0).get("mediaUrl").asText());
+    }
 }

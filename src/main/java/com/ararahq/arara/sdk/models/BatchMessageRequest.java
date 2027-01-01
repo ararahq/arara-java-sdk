@@ -15,6 +15,8 @@ import java.util.List;
 public class BatchMessageRequest {
     String templateName;
     List<BatchMessageItem> messages;
+    /** Optional sender number of the account. */
+    String sender;
 
     /**
      * One recipient of a batch send.
@@ -27,5 +29,7 @@ public class BatchMessageRequest {
         List<String> templateVariables;
         String smartLinkParam;
         String smartLinkUrl;
+        /** Header media of this recipient. */
+        String mediaUrl;
     }
 }
