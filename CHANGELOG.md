@@ -7,6 +7,7 @@
 - `interactive`, `location`, `reaction`, `charge` e `replyTo` no envio; `sender` e `mediaUrl` no lote.
 - `getMessages().sendWithKeyTemplate` e `getMedia().upload`.
 - `mediaUrl` na resposta de conversa.
+- `WebhookSignature.verify` para conferir a assinatura das entregas de webhook.
 - `MessageResponse.channel`, `providerErrorCode` e `times`; disponibilidade e números do template; botões `FLOW` e `CHARGE`; `CampaignListItem.senderNumber`; campos novos de número.
 - `mediaUrl` deixou de ser marcado como obsoleto.
 

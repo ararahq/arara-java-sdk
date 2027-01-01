@@ -157,6 +157,20 @@ try {
 
 Um 403 com código de negócio (`NO_DEDICATED_NUMBER`, `PLAN_LIMIT_REACHED`, `RESOURCE_FORBIDDEN`...) é `AraraApiException` com o código, não erro de autenticação.
 
+## Webhooks
+
+Confira a assinatura antes de ler o corpo, com os bytes exatamente como chegaram. A URL e o segredo são configurados no painel.
+
+```java
+boolean valid = WebhookSignature.verify(
+        rawBody,
+        request.getHeader("X-Arara-Signature"),
+        request.getHeader("X-Arara-Timestamp"),
+        System.getenv("ARARA_WEBHOOK_SECRET"));
+```
+
+A janela contra repetição é de 5 minutos. A mesma entrega pode chegar mais de uma vez: use `X-Arara-Delivery-Id` para descartar repetidas.
+
 ## Configuração
 
 ```java
