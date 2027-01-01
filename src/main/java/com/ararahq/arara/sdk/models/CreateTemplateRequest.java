@@ -1,5 +1,6 @@
 package com.ararahq.arara.sdk.models;
 
+import java.util.UUID;
 import lombok.Builder;
 import lombok.Value;
 import lombok.extern.jackson.Jacksonized;
@@ -27,6 +28,8 @@ public class CreateTemplateRequest {
     List<TemplateButton> buttons;
     Map<String, String> samples;
     List<String> variableExamples;
+    /** Number of the account the template is created for. */
+    UUID numberId;
 
     @Value
     @Builder
@@ -37,9 +40,11 @@ public class CreateTemplateRequest {
         String url;
         String phone;
         Map<String, Object> extraConfig;
+        /** Id of the form, for FLOW buttons. */
+        String flowId;
     }
 
     public enum ButtonType {
-        QUICK_REPLY, PHONE_NUMBER, URL, SMART_LINK, COPY_CODE
+        QUICK_REPLY, PHONE_NUMBER, URL, SMART_LINK, COPY_CODE, FLOW, CHARGE
     }
 }

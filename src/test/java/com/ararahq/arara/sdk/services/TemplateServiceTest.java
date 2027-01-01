@@ -121,4 +121,27 @@ class TemplateServiceTest extends FakeApi {
         take("GET", "/v1/templates/analytics?period=7d");
         assertEquals("hello", rows.get(0).get("templateName"));
     }
+
+    @Test
+    void shouldExposeAvailabilityAndSendNewButtonFields() throws Exception {
+        respond(201, "{\"availableForSending\":false,\"unavailableReason\":\"r\","
+                + "\"numbers\":[{\"phoneNumber\":\"5511900000000\",\"isDefault\":true}]}");
+
+        var template = arara.getTemplates().create(com.ararahq.arara.sdk.models.CreateTemplateRequest.builder()
+                .name("form")
+                .numberId(ID)
+                .buttons(java.util.List.of(com.ararahq.arara.sdk.models.CreateTemplateRequest.TemplateButton.builder()
+                        .type(com.ararahq.arara.sdk.models.CreateTemplateRequest.ButtonType.FLOW)
+                        .text("Abrir")
+                        .flowId("f1")
+                        .build()))
+                .build());
+
+        var body = json(take("POST", "/v1/templates"));
+        assertEquals(ID.toString(), body.get("numberId").asText());
+        assertEquals("f1", body.get("buttons").get(0).get("flowId").asText());
+        assertEquals(false, template.isAvailableForSending());
+        assertEquals("r", template.getUnavailableReason());
+        assertEquals(true, template.getNumbers().get(0).isDefault());
+    }
 }
