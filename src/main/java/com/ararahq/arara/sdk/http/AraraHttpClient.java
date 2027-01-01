@@ -39,7 +39,7 @@ public class AraraHttpClient {
     private static final int HTTP_UNAUTHORIZED = 401;
     private static final int HTTP_FORBIDDEN = 403;
     private static final int HTTP_TOO_MANY_REQUESTS = 429;
-    private static final Pattern ERROR_CODE_PATTERN = Pattern.compile("^[A-Z][A-Z0-9_]+$");
+    private static final Pattern ERROR_CODE_PATTERN = Pattern.compile("^([A-Z][A-Z0-9_]+|[a-z][a-z0-9]*(_[a-z0-9]+)+)$");
     private static final String RETRY_AFTER_HEADER = "Retry-After";
     private static final TypeReference<Map<String, Object>> DETAILS_TYPE =
             new TypeReference<Map<String, Object>>() {
@@ -264,10 +264,11 @@ public class AraraHttpClient {
                         .message(message != null ? message : textOrNull(error))
                         .build();
             }
-            String flatCode = textOrNull(error);
+            String flatError = textOrNull(error);
+            String message = textOrNull(root.path("message"));
             return AraraError.builder()
-                    .code(flatCode != null && ERROR_CODE_PATTERN.matcher(flatCode).matches() ? flatCode : null)
-                    .message(textOrNull(root.path("message")))
+                    .code(flatError != null && ERROR_CODE_PATTERN.matcher(flatError).matches() ? flatError : null)
+                    .message(message != null ? message : flatError)
                     .build();
         } catch (IOException | IllegalArgumentException e) {
             log.warn("Could not parse API error body. [reason={}]", e.getMessage());
