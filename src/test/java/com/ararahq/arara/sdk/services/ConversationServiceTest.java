@@ -72,4 +72,17 @@ class ConversationServiceTest extends FakeApi {
         assertEquals("configure_webhook_first", error.getCode());
         assertEquals("Configure o webhook", error.getMessage());
     }
+
+    @Test
+    void shouldReplyWithMedia() throws Exception {
+        respond(200, "{}");
+
+        arara.getConversations().reply(com.ararahq.arara.sdk.models.ConversationReplyRequest.builder()
+                .conversationId(java.util.UUID.randomUUID())
+                .mediaUrl("https://example.com/a.pdf")
+                .build());
+
+        assertEquals("https://example.com/a.pdf",
+                json(take("POST", "/v1/conversations/reply")).get("mediaUrl").asText());
+    }
 }
