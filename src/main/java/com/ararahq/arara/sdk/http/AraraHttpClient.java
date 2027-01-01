@@ -1,5 +1,6 @@
 package com.ararahq.arara.sdk.http;
 
+import okhttp3.MultipartBody;
 import com.ararahq.arara.sdk.config.AraraConfig;
 import com.ararahq.arara.sdk.exceptions.AraraApiException;
 import com.ararahq.arara.sdk.exceptions.AraraAuthException;
@@ -100,6 +101,19 @@ public class AraraHttpClient {
      */
     public <T> T post(String path, Object body, TypeReference<T> responseType) {
         return execute(buildBody("POST", path, body, Collections.emptyMap()), responseType);
+    }
+
+    /**
+     * Performs a multipart POST with a single file part. Never retried: it carries no Idempotency-Key.
+     */
+    public <T> T upload(String path, String field, byte[] content, String filename, String contentType,
+                        Class<T> responseType) {
+        RequestBody file = RequestBody.create(content, MediaType.parse(contentType));
+        RequestBody body = new MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart(field, filename, file)
+                .build();
+        return execute(new Request.Builder().url(url(path)).post(body).build(), responseType);
     }
 
     /**
