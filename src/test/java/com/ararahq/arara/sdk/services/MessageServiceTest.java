@@ -285,4 +285,31 @@ class MessageServiceTest extends FakeApi {
         assertThrows(AraraException.class, () -> arara.getMessages().send(sms));
         assertEquals(0, server.getRequestCount());
     }
+
+    @Test
+    @DisplayName("should send interactive, location, reaction, reply and media fields")
+    void shouldSendSessionContent() throws Exception {
+        respond(202, ACCEPTED);
+        respond(202, ACCEPTED);
+        respond(202, ACCEPTED);
+
+        arara.getMessages().send(SendMessageRequest.builder().receiver("5511999998888")
+                .interactive(java.util.Map.of("type", "button", "body", "?"))
+                .replyTo("ara_msg_1")
+                .build());
+        arara.getMessages().send(SendMessageRequest.builder().receiver("5511999998888")
+                .location(SendMessageRequest.Location.builder().latitude(-23.5).longitude(-46.6).name("Loja").build())
+                .build());
+        arara.getMessages().send(SendMessageRequest.builder().receiver("5511999998888")
+                .reaction(SendMessageRequest.Reaction.builder().emoji("ok").messageId("ara_msg_1").build())
+                .build());
+
+        JsonNode first = json(take("POST", "/v1/messages"));
+        assertEquals("button", first.get("interactive").get("type").asText());
+        assertEquals("ara_msg_1", first.get("replyTo").asText());
+        JsonNode second = json(take("POST", "/v1/messages"));
+        assertEquals(-23.5, second.get("location").get("latitude").asDouble());
+        assertFalse(second.get("location").has("address"));
+        assertEquals("ara_msg_1", json(take("POST", "/v1/messages")).get("reaction").get("messageId").asText());
+    }
 }

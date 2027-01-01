@@ -1,5 +1,6 @@
 package com.ararahq.arara.sdk.models;
 
+import java.util.Map;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
@@ -47,7 +48,20 @@ public class SendMessageRequest {
     /** Free text (used if templateName is null) */
     String body;
 
-    /** Date/time for scheduling */
+    /** Buttons, list, flow or charge card; see the API docs for the shape of each "type". */
+    Map<String, Object> interactive;
+
+    Location location;
+
+    Reaction reaction;
+
+    /** Order details of an order template */
+    Map<String, Object> charge;
+
+    /** Id (ara_msg_...) of the message being answered */
+    String replyTo;
+
+    /** Date/time for scheduling (templates only) */
     @JsonProperty("scheduled_at")
     Instant scheduledAt;
 
@@ -60,10 +74,27 @@ public class SendMessageRequest {
     /** Optional URL for Smart Links */
     String smartLinkUrl;
 
-    /**
-     * @deprecated Use 'templateVariables' array positionally (header in first position)
-     */
-    @Deprecated
+    /** Public URL of a file (see the media upload). On free text, body is the caption. */
     @JsonProperty("media_url")
     String mediaUrl;
+
+    /** A location message. */
+    @Value
+    @Builder
+    @Jacksonized
+    public static class Location {
+        double latitude;
+        double longitude;
+        String name;
+        String address;
+    }
+
+    /** A reaction to an earlier message of the account. */
+    @Value
+    @Builder
+    @Jacksonized
+    public static class Reaction {
+        String emoji;
+        String messageId;
+    }
 }
