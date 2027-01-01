@@ -1,5 +1,6 @@
 package com.ararahq.arara.sdk.services;
 
+import com.ararahq.arara.sdk.models.KeyTemplateRequest;
 import com.ararahq.arara.sdk.exceptions.AraraApiException;
 import com.ararahq.arara.sdk.exceptions.AraraAuthException;
 import com.ararahq.arara.sdk.exceptions.AraraException;
@@ -88,6 +89,24 @@ public class MessageService {
         }
         return httpClient.post("/v1/messages/batch", request, idempotencyHeaders(idempotencyKey),
                 BatchMessageResponse.class);
+    }
+
+    /**
+     * Sends through the key template with an auto-generated Idempotency-Key.
+     */
+    public MessageResponse sendWithKeyTemplate(KeyTemplateRequest request) {
+        return sendWithKeyTemplate(request, null);
+    }
+
+    /**
+     * Sends through the number and template bound to the API key in the panel. POST /v1/messages/webhook
+     * The same Idempotency-Key with a different phone or variables is refused with 409.
+     */
+    public MessageResponse sendWithKeyTemplate(KeyTemplateRequest request, String idempotencyKey) {
+        ValidationUtils.checkNotNull(request, "request");
+        ValidationUtils.checkNotNull(request.getPhone(), "phone");
+        return httpClient.post("/v1/messages/webhook", request, idempotencyHeaders(idempotencyKey),
+                MessageResponse.class);
     }
 
     /**

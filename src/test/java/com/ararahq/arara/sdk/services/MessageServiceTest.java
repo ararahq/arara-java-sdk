@@ -346,4 +346,22 @@ class MessageServiceTest extends FakeApi {
         assertEquals("5511900000000", body.get("sender").asText());
         assertEquals("https://example.com/a.pdf", body.get("messages").get(0).get("mediaUrl").asText());
     }
+
+    @Test
+    @DisplayName("should send through the key template and retry with one Idempotency-Key")
+    void shouldSendWithKeyTemplate() throws Exception {
+        Arara retrying = client(2);
+        respond(503, "{\"error\":{\"code\":\"SEND_TEMPORARILY_UNAVAILABLE\",\"message\":\"x\",\"details\":{}}}");
+        respond(202, "{\"status\":\"PENDING\"}");
+
+        MessageResponse message = retrying.getMessages().sendWithKeyTemplate(
+                com.ararahq.arara.sdk.models.KeyTemplateRequest.builder()
+                        .phone("+5511999998888").variables(List.of("Ana")).build());
+
+        RecordedRequest first = take("POST", "/v1/messages/webhook");
+        assertEquals(first.getHeader("Idempotency-Key"),
+                take("POST", "/v1/messages/webhook").getHeader("Idempotency-Key"));
+        assertEquals("Ana", json(first).get("variables").get(0).asText());
+        assertEquals("PENDING", message.getStatus());
+    }
 }
