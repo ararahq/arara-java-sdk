@@ -241,4 +241,18 @@ class MessageServiceTest extends FakeApi {
         assertTrue(error.getMessage().contains("messages[1]"));
         assertEquals(0, server.getRequestCount());
     }
+
+    @Test
+    @DisplayName("should not retry a marketing frequency refusal")
+    void shouldNotRetryMarketingFrequency() {
+        Arara retrying = client(2);
+        respond(429, "{\"error\":{\"code\":\"MARKETING_FREQUENCY_EXCEEDED\",\"message\":\"x\",\"details\":{}}}");
+        respond(202, ACCEPTED);
+
+        AraraApiException error = assertThrows(AraraApiException.class,
+                () -> retrying.getMessages().send(template("5511999998888")));
+
+        assertEquals("MARKETING_FREQUENCY_EXCEEDED", error.getCode());
+        assertEquals(1, server.getRequestCount());
+    }
 }

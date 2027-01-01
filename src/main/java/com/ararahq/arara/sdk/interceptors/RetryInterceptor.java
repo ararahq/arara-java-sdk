@@ -29,6 +29,8 @@ public class RetryInterceptor implements Interceptor {
     private static final long MAX_BACKOFF_MILLIS = 8_000L;
     private static final long MAX_RETRY_AFTER_MILLIS = 30_000L;
     private static final int HTTP_TOO_MANY_REQUESTS = 429;
+    private static final long MAX_PEEK_BYTES = 16_384L;
+    private static final String FINAL_REFUSAL_CODE = "\"MARKETING_FREQUENCY_EXCEEDED\"";
     private static final int HTTP_INTERNAL_SERVER_ERROR = 500;
     public static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
     private static final Set<String> IDEMPOTENT_METHODS = Set.of("GET", "HEAD", "OPTIONS", "PUT", "DELETE");
@@ -61,7 +63,7 @@ public class RetryInterceptor implements Interceptor {
                 continue;
             }
 
-            if (!isRetryable(response.code()) || attempt >= maxRetries) {
+            if (!isRetryable(response.code()) || attempt >= maxRetries || isFinalRefusal(response)) {
                 return response;
             }
 
@@ -119,6 +121,11 @@ public class RetryInterceptor implements Interceptor {
 
     private boolean isRetryable(int statusCode) {
         return statusCode == HTTP_TOO_MANY_REQUESTS || statusCode >= HTTP_INTERNAL_SERVER_ERROR;
+    }
+
+    private boolean isFinalRefusal(Response response) throws IOException {
+        return response.code() == HTTP_TOO_MANY_REQUESTS
+                && response.peekBody(MAX_PEEK_BYTES).string().contains(FINAL_REFUSAL_CODE);
     }
 
     private long retryDelayMillis(Response response, int attempt) {
