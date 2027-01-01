@@ -9,15 +9,27 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Payload for sending messages via WhatsApp.
- * Supports both templates and free text (following API rules).
+ * Payload for sending a message by WhatsApp, SMS or e-mail.
+ * Send exactly one content: templateName, body (or html), interactive, location or reaction.
  */
 @Value
 @Builder
 @Jacksonized
 public class SendMessageRequest {
-    /** The recipient's number (e.g., "whatsapp:+5511999998888") */
+    /** The recipient's number (e.g., "whatsapp:+5511999998888"), or the address on the e-mail channel */
     String receiver;
+
+    /** "whatsapp" (default), "sms" or "email". SMS and e-mail only take body (e-mail also subject and html). */
+    String channel;
+
+    /** E-mail subject */
+    String subject;
+
+    /** E-mail HTML content, instead of body */
+    String html;
+
+    /** E-mail reply-to address */
+    String replyToEmail;
 
     /** Optional sender number */
     String sender;

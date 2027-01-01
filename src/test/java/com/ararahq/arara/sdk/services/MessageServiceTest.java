@@ -255,4 +255,34 @@ class MessageServiceTest extends FakeApi {
         assertEquals("MARKETING_FREQUENCY_EXCEEDED", error.getCode());
         assertEquals(1, server.getRequestCount());
     }
+
+    @Test
+    @DisplayName("should send an html e-mail to an e-mail address")
+    void shouldSendEmail() throws Exception {
+        respond(202, "{\"id\":\"ara_msg_1\",\"status\":\"PENDING\",\"channel\":\"EMAIL\"}");
+
+        arara.getMessages().send(SendMessageRequest.builder()
+                .receiver("ana@example.com")
+                .channel("email")
+                .subject("Oi")
+                .html("<p>oi</p>")
+                .replyToEmail("no-reply@example.com")
+                .build());
+
+        JsonNode body = json(take("POST", "/v1/messages"));
+        assertEquals("email", body.get("channel").asText());
+        assertEquals("Oi", body.get("subject").asText());
+        assertEquals("<p>oi</p>", body.get("html").asText());
+        assertEquals("no-reply@example.com", body.get("replyToEmail").asText());
+    }
+
+    @Test
+    @DisplayName("should keep requiring a phone number on WhatsApp and SMS")
+    void shouldKeepPhoneRuleOutsideEmail() {
+        SendMessageRequest sms = SendMessageRequest.builder()
+                .receiver("ana@example.com").channel("sms").body("oi").build();
+
+        assertThrows(AraraException.class, () -> arara.getMessages().send(sms));
+        assertEquals(0, server.getRequestCount());
+    }
 }

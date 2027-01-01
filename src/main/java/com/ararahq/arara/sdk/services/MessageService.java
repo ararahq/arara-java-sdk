@@ -24,6 +24,7 @@ import java.util.UUID;
 public class MessageService {
     private static final int MAX_BATCH_SIZE = 1000;
     private static final int HTTP_FORBIDDEN = 403;
+    private static final String EMAIL_CHANNEL = "email";
     public static final String MESSAGE_NOT_FOUND_CODE = "NOT_FOUND";
     private static final TypeReference<List<MessageResponse>> MESSAGE_LIST_TYPE =
             new TypeReference<List<MessageResponse>>() {
@@ -51,7 +52,11 @@ public class MessageService {
      */
     public MessageResponse send(SendMessageRequest request, String idempotencyKey) {
         ValidationUtils.checkNotNull(request, "request");
-        ValidationUtils.validateWhatsAppNumber(request.getReceiver());
+        if (EMAIL_CHANNEL.equalsIgnoreCase(request.getChannel())) {
+            ValidationUtils.checkNotNull(request.getReceiver(), "receiver");
+        } else {
+            ValidationUtils.validateWhatsAppNumber(request.getReceiver());
+        }
         return httpClient.post("/v1/messages", request, idempotencyHeaders(idempotencyKey), MessageResponse.class);
     }
 
