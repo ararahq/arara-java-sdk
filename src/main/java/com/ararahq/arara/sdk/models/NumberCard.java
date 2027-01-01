@@ -28,4 +28,9 @@ public class NumberCard {
     Instant createdAt;
     long messagesLast7d;
     long messagesLast30d;
+    long deliveredLast30d;
+    boolean provisionedByArara;
+    String wabaId;
+    Boolean isCoexistence;
+    Instant paidThroughAt;
 }
