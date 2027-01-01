@@ -92,10 +92,10 @@ class TemplateServiceTest extends FakeApi {
     @Test
     @DisplayName("should GET analytics globally and per template")
     void shouldGetAnalytics() throws Exception {
-        respond(200, "{\"sent\":10}");
+        respond(200, "[{\"sent\":10}]");
         respond(200, "{\"sent\":3}");
 
-        assertEquals(10, arara.getTemplates().analytics("7d").get("sent"));
+        assertEquals(10, arara.getTemplates().analytics("7d").get(0).get("sent"));
         assertEquals(3, arara.getTemplates().analytics(ID, null).get("sent"));
 
         take("GET", "/v1/templates/analytics?period=7d");
@@ -110,5 +110,15 @@ class TemplateServiceTest extends FakeApi {
         AraraApiException error = assertThrows(AraraApiException.class, () -> arara.getTemplates().getById(ID));
 
         assertEquals("INVALID_PATH_PARAM", error.getCode());
+    }
+
+    @Test
+    void shouldReadTheAnalyticsOfAllTemplatesAsAList() throws Exception {
+        respond(200, "[{\"templateName\":\"hello\",\"sent\":3}]");
+
+        java.util.List<java.util.Map<String, Object>> rows = arara.getTemplates().analytics("7d");
+
+        take("GET", "/v1/templates/analytics?period=7d");
+        assertEquals("hello", rows.get(0).get("templateName"));
     }
 }
