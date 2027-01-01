@@ -1,5 +1,6 @@
 package com.ararahq.arara.sdk.services;
 
+import com.ararahq.arara.sdk.utils.QueryString;
 import com.ararahq.arara.sdk.http.AraraHttpClient;
 import com.ararahq.arara.sdk.models.NumbersResponse;
 import com.ararahq.arara.sdk.models.RequestNumberRequest;
@@ -39,15 +40,17 @@ public class NumberService {
      * Updates a number. PATCH /v1/organizations/me/numbers/{id}
      */
     public Map<String, Object> update(String id, UpdateNumberRequest request) {
+        ValidationUtils.checkNotNull(id, "id");
         ValidationUtils.checkNotNull(request, "request");
-        return httpClient.patch(BASE + "/" + id, request, MAP_TYPE);
+        return httpClient.patch(BASE + "/" + QueryString.encodePathSegment(id), request, MAP_TYPE);
     }
 
     /**
      * Soft-deletes a number. DELETE /v1/organizations/me/numbers/{id}
      */
     public void delete(String id) {
-        httpClient.delete(BASE + "/" + id);
+        ValidationUtils.checkNotNull(id, "id");
+        httpClient.delete(BASE + "/" + QueryString.encodePathSegment(id));
     }
 
     /**
@@ -69,13 +72,15 @@ public class NumberService {
      * Triggers a provider sync. POST /v1/organizations/me/numbers/{id}/sync
      */
     public Map<String, Object> sync(String id) {
-        return httpClient.post(BASE + "/" + id + "/sync", null, MAP_TYPE);
+        ValidationUtils.checkNotNull(id, "id");
+        return httpClient.post(BASE + "/" + QueryString.encodePathSegment(id) + "/sync", null, MAP_TYPE);
     }
 
     /**
      * Returns warming recommendations. GET /v1/organizations/me/numbers/{id}/warming
      */
     public Map<String, Object> warming(String id) {
-        return httpClient.get(BASE + "/" + id + "/warming", MAP_TYPE);
+        ValidationUtils.checkNotNull(id, "id");
+        return httpClient.get(BASE + "/" + QueryString.encodePathSegment(id) + "/warming", MAP_TYPE);
     }
 }

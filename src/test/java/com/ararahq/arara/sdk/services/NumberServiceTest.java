@@ -39,4 +39,13 @@ class NumberServiceTest extends FakeApi {
         take("POST", BASE + "/n1/sync");
         take("GET", BASE + "/n1/warming");
     }
+
+    @Test
+    void shouldEncodeTheNumberId() throws Exception {
+        respond(200, "{}");
+
+        arara.getNumbers().warming("a/b?c");
+
+        take("GET", "/v1/organizations/me/numbers/a%2Fb%3Fc/warming");
+    }
 }
