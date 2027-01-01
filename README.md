@@ -21,7 +21,7 @@ Gradle:
 
 ```gradle
 dependencies {
-    implementation 'com.ararahq:arara-java-sdk:2.0.0'
+    implementation 'com.ararahq:arara-java-sdk:2.1.0'
 }
 ```
 
@@ -31,7 +31,7 @@ Maven:
 <dependency>
     <groupId>com.ararahq</groupId>
     <artifactId>arara-java-sdk</artifactId>
-    <version>2.0.0</version>
+    <version>2.1.0</version>
 </dependency>
 ```
 
@@ -39,9 +39,14 @@ Cada versão também sai no GitHub Packages (`https://maven.pkg.github.com/arara
 
 ## Permissões da chave
 
-A API confere a permissão da chave em cada chamada. Envio, templates, campanhas e números funcionam com as permissões específicas (`MESSAGES_SEND`, `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `READ`).
+A API confere a permissão da chave em cada chamada. Chave `ADMIN` libera tudo.
 
-**Exigem chave ADMIN:** `getAuth().me()`, `contacts`, `conversations`, `wallet`, `optOuts` e `organizations` (perfil comercial e plano). Com chave sem ADMIN, essas chamadas lançam `AraraAuthException` (403).
+- `READ`: consultas de mensagens, templates, campanhas, números, contatos, conversas e extrato (`getWallet().transactions`).
+- `MESSAGES_SEND`: envio de mensagens e upload de mídia.
+- `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`: escrita de templates, campanhas e contatos.
+- `ADMIN`: `getAuth().me()`, escrita em conversas e números, `smartLinks`, `optOuts`, recarga automática e `organizations`.
+
+Alguns recursos também dependem do plano da conta e do papel de quem criou a chave. Sem permissão a API responde 403 (`AraraAuthException`).
 
 `getMessages().getById(id)` com 403 de corpo vazio significa mensagem de outra conta (ou inexistente para essa chave): o SDK lança `AraraApiException` com `getCode()` = `NOT_FOUND` e status 403, não erro de autenticação.
 
@@ -61,34 +66,54 @@ MessageResponse sent = arara.getMessages().send(SendMessageRequest.builder()
         .build());
 ```
 
+### Outros tipos de envio
+
+```java
+// SMS e e-mail
+arara.getMessages().send(SendMessageRequest.builder()
+        .channel("email").receiver("ana@example.com").subject("Olá").html("<p>Olá</p>").build());
+
+// Arquivo: suba e envie (body é a legenda)
+MediaUploadResponse media = arara.getMedia().upload(Files.readAllBytes(path), "nota.pdf", "application/pdf");
+arara.getMessages().send(SendMessageRequest.builder()
+        .receiver("+5511999998888").body("Sua nota").mediaUrl(media.getUrl()).build());
+
+// Chave vinculada a número e template: só o telefone e as variáveis
+arara.getMessages().sendWithKeyTemplate(KeyTemplateRequest.builder()
+        .phone("+5511999998888").variables(List.of("Ana")).build(), "pedido-43");
+```
+
+`SendMessageRequest` também aceita `interactive`, `location`, `reaction`, `charge` e `replyTo`.
+
 Uma chave de idempotência em branco é recusada com `AraraException`; espaços nas pontas são removidos.
 
 O `receiver` aceita `whatsapp:+5511999998888`, `+5511999998888` ou só os dígitos (7 a 15 dígitos, mesma regra da API).
 
 ### Idempotência e retry
 
-`getMessages().send`, `getMessages().sendBatch` e `getCampaigns().create` **sempre** mandam o header `Idempotency-Key`. Sem chave sua, o SDK gera um UUID v4 por chamada e reutiliza a mesma chave em todos os retries dela, então um timeout nunca vira envio duplicado. Para retentar por conta própria (por exemplo, depois de reiniciar o processo), passe a sua chave:
+`getMessages().send`, `sendBatch`, `sendWithKeyTemplate` e `getCampaigns().create` **sempre** mandam o header `Idempotency-Key`. Sem chave sua, o SDK gera um UUID v4 por chamada e reutiliza a mesma chave em todos os retries dela, então um timeout nunca vira envio duplicado. Para retentar por conta própria (por exemplo, depois de reiniciar o processo), passe a sua chave:
 
 ```java
 arara.getMessages().send(request, "pedido-4521-lembrete");
 arara.getCampaigns().create(campaign, "campanha-black-friday");
 ```
 
-O retry automático (padrão 3, `maxRetries`) cobre falha de rede, 5xx e 429, e honra `Retry-After` até 30 s; acima disso não espera e lança a exceção com `getRetryAfter()`. POST e PATCH sem `Idempotency-Key` **nunca** são repetidos; GET, PUT e DELETE sim.
+O retry automático (padrão 3, `maxRetries`) cobre falha de rede, 5xx e 429, e honra `Retry-After` até 30 s; acima disso não espera e lança a exceção com `getRetryAfter()`. A recusa de frequência de marketing não é repetida. POST e PATCH sem `Idempotency-Key` **nunca** são repetidos; GET, PUT e DELETE sim.
 
 ## Recursos
 
 | Serviço | Métodos | Endpoint |
 |---|---|---|
-| `getMessages()` | `send`, `sendBatch` (até 1000), `getById`, `listByBatch` | `/v1/messages` |
+| `getMessages()` | `send`, `sendBatch` (até 1000), `sendWithKeyTemplate`, `getById`, `listByBatch` | `/v1/messages` |
+| `getMedia()` | `upload` | `/v1/media/upload` |
 | `getCampaigns()` | `create`, `list`, `getById`, `cancel` | `/v1/campaigns` |
 | `getTemplates()` | `create`, `list`, `getById`, `getStatus`, `delete`, `analytics` | `/v1/templates` |
 | `getSmartLinks()` | `create`, `update`, `list`, `stats` | `/v1/smart-links/whatsapp` |
 | `getNumbers()` | `list`, `update`, `delete`, `request`, `listRequests`, `sync`, `warming` | `/v1/organizations/me/numbers` |
 | `getAuth()` | `me` (ADMIN) | `/auth/me` |
-| `getContacts()` | `list`, `importBatch`, `stats`, `reactivationCandidates`, `listTags`, `get`, `update`, `messages` (ADMIN) | `/v1/contacts` |
-| `getConversations()` | `list`, `leadStats`, `messages`, `reply`, `updateStatus`, `windowStatus` (ADMIN) | `/v1/conversations` |
-| `getWallet()` | `transactions`, `getAutoRecharge`, `updateAutoRecharge` (ADMIN) | `/v1/wallet` |
+| `getContacts()` | `list`, `importBatch`, `stats`, `reactivationCandidates`, `listTags`, `get`, `update`, `messages` | `/v1/contacts` |
+| `getConversations()` | `list`, `leadStats`, `messages`, `reply`, `updateStatus`, `windowStatus` (escrita: ADMIN) | `/v1/conversations` |
+| `getWallet()` | `transactions`, `getAutoRecharge`, `updateAutoRecharge` (recarga: ADMIN) | `/v1/wallet` |
 | `getOptOuts()` | `list`, `add`, `get`, `remove` (ADMIN) | `/v1/opt-outs` |
 | `getOrganizations()` | `me`, `updateBusinessProfile`, `getPlan`, `changePlan` (ADMIN) | `/v1/organizations/me` |
 
